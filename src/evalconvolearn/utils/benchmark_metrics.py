@@ -19,17 +19,18 @@ def calculate_placement_test_alignment(
     Returns:
     -------
         tuple of (expected_correct, is_aligned):
-            - expected_correct: True if skill should be correct, False if incorrect, None if not in matrix
+            - expected_correct: True if every required skill is expected correct, False if any
+              required skill is expected incorrect, None if the expectation is unknown
             - is_aligned: True if answer matches expectation, False if not, None if not applicable
 
     """
-    skill_id = result.practice_item.associated_skills[0] if result.practice_item.associated_skills else None
+    required_skills = set(result.required_skills) | set(result.practice_item.associated_skills)
 
     expected_correct = None
-    if skill_id in expected_correct_skills:
-        expected_correct = True
-    elif skill_id in expected_incorrect_skills:
+    if required_skills & expected_incorrect_skills:
         expected_correct = False
+    elif required_skills and required_skills <= expected_correct_skills:
+        expected_correct = True
 
     effective_is_correct = result.is_correct
     if (

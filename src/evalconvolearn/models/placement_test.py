@@ -71,28 +71,17 @@ class PlacementTest(BaseModel):
     ) -> list[Skill]:
         """Get all skills required to correctly answer a practice item.
 
-        This includes:
-        - The single associated skill of the practice item
-        - All prerequisites (recursively) of that associated skill
+        This includes all associated skills of the practice item and all of
+        their prerequisites (recursively).
         """
-        all_required_skills = set()
+        skill_space = self.practice_item_pool.skill_space
+        all_required_skills = set(practice_item.associated_skills)
+        for skill_id in practice_item.associated_skills:
+            all_required_skills.update(
+                skill_space.get_all_prerequisites(skill_id, return_as_ids=True),
+            )
 
-        # Get the single associated skill (first one in the list)
-        if not practice_item.associated_skills:
-            return []
-
-        skill_id = practice_item.associated_skills[0]
-        skill = self.practice_item_pool.skill_space.get_skill(skill_id)
-        all_required_skills.add(skill.id)
-
-        # Get all prerequisites recursively
-        prerequisites = self.practice_item_pool.skill_space.get_all_prerequisites(
-            skill,
-        )
-        for prereq in prerequisites:
-            all_required_skills.add(prereq.id)
-
-        return [self.practice_item_pool.skill_space.get_skill(skill_id) for skill_id in all_required_skills]
+        return [skill_space.get_skill(skill_id) for skill_id in sorted(all_required_skills)]
 
     def _can_learner_answer_correctly(
         self,
